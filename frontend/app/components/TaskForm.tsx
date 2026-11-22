@@ -14,6 +14,11 @@ export default function TaskForm() {
     const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (isSubmitting) return;
+
+        if (title.trim() === "") {
+            setMessage("タイトルを入力してください");
+            return;
+        }
         setIsSubmitting(true);
         const task = {
             title,
@@ -37,8 +42,16 @@ export default function TaskForm() {
                 setMessage('タスクが作成されました');
                 router.refresh();
             } else {
-                const data = await res.json();
-                setMessage(data.errors[0] || 'タスクの作成に失敗しました');
+                if (res.status === 401) {
+                    setMessage("再ログインしてください");
+                } else {
+                    const data = await res.json();
+                    if (res.status === 422 && Array.isArray(data.errors) && typeof data.errors[0] === 'string') {
+                        setMessage(data.errors[0] || 'タスクの作成に失敗しました');
+                    } else {
+                        setMessage('タスクの作成に失敗しました');
+                    }
+                }
             }
         } catch {
             setMessage("タスクの作成に失敗しました");
