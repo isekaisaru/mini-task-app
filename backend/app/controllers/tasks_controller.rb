@@ -2,7 +2,7 @@ class TasksController < ApplicationController
   def index
     user = User.find_by(id: session[:user_id])
     return render json: {errors: "ログインしていません。"} ,status: :unauthorized unless user
-    render json: user.tasks
+    render json: user.tasks.where(scheduled_on: Date.current)
   end
 
   def show
