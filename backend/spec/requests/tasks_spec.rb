@@ -1,30 +1,52 @@
 require "rails_helper"
 
 RSpec.describe "Tasks", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
   let(:valid_origin_header) do
     { "Origin" => "http://localhost:3000" }
   end
 
   describe "GET /tasks" do
-    it "ログイン中のユーザーのTaskだけ取得できる" do
+    around do |example|
+      travel_to(Time.zone.local(2026, 11, 3, 12, 0, 0)) do
+        example.run
+      end
+    end
+    it "ログイン中のユーザーの今日のTaskだけ取得できる" do
       #Arrange ログインしておく
       user_a = User.create!(email: "test@example.com", password: "password")
       user_b = User.create!(email: "test2@example.com", password: "password")
-      Task.create!(user: user_a, title: "Task A1", scheduled_on: Date.today)
-      Task.create!(user: user_a, title: "Task A2", scheduled_on: Date.today)
-      Task.create!(user: user_b, title: "Task B1", scheduled_on: Date.today)
+      task_a_1 = Task.create!(user: user_a, title: "Task A1", scheduled_on: Date.current)
+      task_a_2 = Task.create!(user: user_a, title: "Task A2", scheduled_on: Date.current)
+      Task.create!(user: user_b, title: "Task B1", scheduled_on: Date.current)
+      Task.create!(user: user_a, title: "Task tomorrow", scheduled_on: Date.current + 1.day)
 
       post "/sessions", params: {email: "test@example.com",password: "password"}, headers: valid_origin_header
       #Act 自分のタスクを取得
       get "/tasks"
       #Assert 200が返ってくる
       expect(response).to have_http_status(:ok)
-      # bodyに task_a_1とtask_a_2が含まれている
-      expect(response.body).to include("Task A1")
-      expect(response.body).to include("Task A2")
-      # bodyに task_b_1が含まれていない
-      expect(response.body).to_not include("Task B1")
+      require_ids = JSON.parse(response.body).map { |task| task["id"]}
+      expect(require_ids).to match_array([task_a_1.id, task_a_2.id])
     end
+    it "自分の今日のTaskがなければ空配列を返す" do
+      # 今日のTaskは作らず、明日のTaskだけ作る。
+      user = User.create!(email: "empty@example.com", password: "password")
+      Task.create!(user: user,title:"Tomorrow Task", scheduled_on: Date.current + 1.day)
+      # このユーザーとしてログインする。
+      post "/sessions",
+           params: { email: user.email, password: "password"}, headers: valid_origin_header
+      expect(response).to have_http_status(:ok)
+
+      # 一覧を取得する
+      get "/tasks"
+
+      # 明日のTaskは含まれず、正常終了と空配列を返る。
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)).to eq([])
+
+    end
+
 
   end
 
