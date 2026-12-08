@@ -16,6 +16,7 @@
 
 # Rails credentials
 /backend/config/master.key
+/backend/config/credentials/*.key
 
 # Database files
 /backend/db/*.sqlite3
