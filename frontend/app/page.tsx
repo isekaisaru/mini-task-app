@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import TaskForm from "./components/TaskForm";
 import DeleteButton from "./components/DeleteButton";
 import UpdateButton from "./components/UpdateButton";
+import { redirect } from "next/navigation";
 
 async function getTasks(): Promise<Task[]> {
   const apiUrl = process.env.API_URL ?? "http://localhost:3001";
@@ -17,7 +18,13 @@ async function getTasks(): Promise<Task[]> {
       }
       : {},
   });
+  // HTTPステータスコードが401の場合ログイン画面に遷移する
+  if (res.status === 401) {
+    redirect("/login");
+  }
 
+
+  // それ以外の場合
   if (!res.ok) {
     throw new Error("タスクを取得できませんでした");
   }
