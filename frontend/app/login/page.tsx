@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 
 export default function LoginPage() {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
@@ -79,6 +80,9 @@ export default function LoginPage() {
             <button type="button" onClick={handleCheckLogin}>
                 ログイン状態を確認
             </button>
+            <p>アカウントをお持ちでないですか？
+                <Link href="/signup">新規登録</Link>
+            </p>
             <p>ログイン状態: {loginStatus}</p>
         </div>
     );
